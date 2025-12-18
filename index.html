@@ -10,85 +10,94 @@
 <div class="container">
     <h1>Тренировка теста по криптографии</h1>
 
+    <!-- Выбор режима -->
+    <div class="mode-select">
+        <button onclick="startQuiz(false)">📘 По порядку</button>
+        <button onclick="startQuiz(true)">🔀 Перемешать</button>
+    </div>
+
     <div id="quiz"></div>
 
-    <button id="answerBtn" onclick="checkAnswer()">Ответить</button>
-    <button id="nextBtn" onclick="nextQuestion()" style="display:none">Далее</button>
+    <div class="controls">
+        <button id="answerBtn" onclick="checkAnswer()" style="display:none">Ответить</button>
+        <button id="nextBtn" onclick="nextQuestion()" style="display:none">Далее →</button>
+    </div>
 
     <div id="result"></div>
 </div>
 
 <script src="questions.js"></script>
 <script>
-    let shuffledQuestions = [];
+    let quizQuestions = [];
     let currentIndex = 0;
     let score = 0;
 
-    /* 🔀 Перемешивание (Fisher–Yates) */
-    function shuffle(array) {
-        for (let i = array.length - 1; i > 0; i--) {
+    /* Перемешивание */
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
+            [arr[i], arr[j]] = [arr[j], arr[i]];
         }
     }
 
-    /* ▶ Старт */
-    function startQuiz() {
-        shuffledQuestions = [...questions];
-        shuffle(shuffledQuestions);
+    /* Запуск */
+    function startQuiz(isShuffle) {
+        quizQuestions = [...questions];
+        if (isShuffle) shuffle(quizQuestions);
+
         currentIndex = 0;
         score = 0;
         document.getElementById("result").innerHTML = "";
         showQuestion();
     }
 
-    /* ❓ Показ вопроса */
+    /* Показ вопроса */
     function showQuestion() {
-        const q = shuffledQuestions[currentIndex];
+        const q = quizQuestions[currentIndex];
         const quiz = document.getElementById("quiz");
 
-        let html = `<h3>${currentIndex + 1}. ${q.question}</h3>`;
+        let html = `
+        <div class="question-box">
+            <div class="counter">Вопрос ${currentIndex + 1} из ${quizQuestions.length}</div>
+            <h3>${q.question}</h3>
+    `;
+
         q.answers.forEach((a, i) => {
             html += `
-            <label>
+            <label class="answer">
                 <input type="checkbox" name="answer" value="${i}">
-                ${a}
-            </label><br>`;
+                <span>${a}</span>
+            </label>
+        `;
         });
 
+        html += `</div>`;
         quiz.innerHTML = html;
 
         document.getElementById("answerBtn").style.display = "inline-block";
         document.getElementById("nextBtn").style.display = "none";
     }
 
-    /* ✅ Проверка ответа */
+    /* Проверка */
     function checkAnswer() {
-        const q = shuffledQuestions[currentIndex];
+        const q = quizQuestions[currentIndex];
         const inputs = document.querySelectorAll(`input[name="answer"]`);
         let checked = [];
 
         inputs.forEach((input, i) => {
-            const label = input.parentElement;
-            label.classList.remove("correct", "wrong");
-
             if (input.checked) checked.push(i);
         });
 
-        let isCorrect =
+        const isCorrect =
             checked.length === q.correct.length &&
             checked.every(v => q.correct.includes(v));
 
         inputs.forEach((input, i) => {
             const label = input.parentElement;
+            label.classList.remove("correct", "wrong");
 
-            if (q.correct.includes(i)) {
-                label.classList.add("correct");
-            }
-
-            if (input.checked && !q.correct.includes(i)) {
-                label.classList.add("wrong");
-            }
+            if (q.correct.includes(i)) label.classList.add("correct");
+            if (input.checked && !q.correct.includes(i)) label.classList.add("wrong");
 
             input.disabled = true;
         });
@@ -96,33 +105,31 @@
         if (isCorrect) score++;
 
         document.getElementById("result").innerHTML =
-            isCorrect ? "✅ Правильно!" : "❌ Неправильно";
+            isCorrect ? "✅ <b>Правильно</b>" : "❌ <b>Неправильно</b>";
 
         document.getElementById("answerBtn").style.display = "none";
         document.getElementById("nextBtn").style.display = "inline-block";
     }
 
-    /* ➡ Следующий вопрос */
+    /* Следующий */
     function nextQuestion() {
         currentIndex++;
+        document.getElementById("result").innerHTML = "";
 
-        if (currentIndex < shuffledQuestions.length) {
+        if (currentIndex < quizQuestions.length) {
             showQuestion();
-            document.getElementById("result").innerHTML = "";
         } else {
             document.getElementById("quiz").innerHTML = `
-            <h2>Тест завершён</h2>
-            <p>Результат: <b>${score}</b> из <b>${shuffledQuestions.length}</b></p>
-            <button onclick="startQuiz()">Начать заново</button>
+            <div class="finish">
+                <h2>Тест завершён 🎉</h2>
+                <p>Результат: <b>${score}</b> из <b>${quizQuestions.length}</b></p>
+                <button onclick="location.reload()">Начать заново</button>
+            </div>
         `;
             document.getElementById("answerBtn").style.display = "none";
             document.getElementById("nextBtn").style.display = "none";
-            document.getElementById("result").innerHTML = "";
         }
     }
-
-    /* 🚀 Запуск */
-    startQuiz();
 </script>
 
 </body>
